@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TV Wall Mount Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f6f3; --bg-card: #ffffff; --bg-input: #ffffff;
+  --wall: #e8e5dd; --wall-border: #c8c5bc;
+  --floor: #b5a894; --floor-dark: #8a7d6b;
+  --text: #2c2a25; --text-mid: #6b6860; --text-light: #9e9b93;
+  --tv-bezel: #1a1a1a; --tv-screen: #0d0d0d; --tv-reflect: rgba(255,255,255,0.04);
+  --stud: rgba(180,160,130,0.35); --stud-active: #c8872e;
+  --drill: #d94040;
+  --accent: #2a7de1; --accent-bg: #eaf1fb; --accent-light: #d0e3f8;
+  --warn-bg: #faf0dd; --warn-text: #8a6010; --warn-border: #e8c560;
+  --success: #2e9e70; --success-bg: #e4f5ed;
+  --danger-bg: #fce8e8; --danger-text: #b83030;
+  --input-border: #d4d2cc; --input-focus: #2a7de1;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1917; --bg-card: #252420; --bg-input: #2e2d28;
+    --wall: #35332e; --wall-border: #4a4740;
+    --floor: #4a4538; --floor-dark: #3a3628;
+    --text: #e5e2d9; --text-mid: #a09d95; --text-light: #6b6860;
+    --tv-bezel: #0a0a0a; --tv-screen: #050505; --tv-reflect: rgba(255,255,255,0.02);
+    --stud: rgba(180,160,130,0.15); --stud-active: #d99a3a;
+    --drill: #e85050;
+    --accent: #5a9ee8; --accent-bg: #1a2a3a; --accent-light: #253545;
+    --warn-bg: #3a3020; --warn-text: #d9b050; --warn-border: #8a6010;
+    --success: #3ab880; --success-bg: #1a3a2a;
+    --danger-bg: #3a2020; --danger-text: #e87070;
+    --input-border: #4a4740; --input-focus: #5a9ee8;
+    --shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); font-family:'DM Sans',sans-serif; color:var(--text); padding:20px; display:flex; justify-content:center; }
+.app { max-width:860px; width:100%; }
+.hero { text-align:center; margin-bottom:24px; }
+.hero h1 { font-size:26px; font-weight:700; letter-spacing:-0.5px; margin-bottom:6px; }
+.hero p { font-size:14px; color:var(--text-mid); }
+.setup-panel { background:var(--bg-card); border-radius:16px; border:1px solid var(--wall-border); padding:24px; margin-bottom:16px; box-shadow:var(--shadow); }
+.setup-panel h2 { font-size:15px; font-weight:600; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+.setup-panel h2 .num { width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff; font-size:12px; font-weight:600; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.input-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:12px; }
+.field { display:flex; flex-direction:column; gap:4px; }
+.field label { font-size:12px; font-weight:500; color:var(--text-mid); }
+.field input, .field select { font-family:'JetBrains Mono',monospace; font-size:14px; padding:8px 12px; border:1px solid var(--input-border); border-radius:8px; background:var(--bg-input); color:var(--text); outline:none; transition:border-color 0.2s; width:100%; }
+.field input:focus, .field select:focus { border-color:var(--input-focus); }
+.field .unit { font-size:11px; color:var(--text-light); }
+.stud-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; min-height:36px; padding:8px; background:var(--bg-input); border:1px solid var(--input-border); border-radius:8px; }
+.stud-chip { display:flex; align-items:center; gap:4px; padding:4px 10px; background:var(--accent-bg); border:1px solid var(--accent-light); border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent); cursor:pointer; transition:all 0.15s; user-select:none; }
+.stud-chip.active { background:var(--stud-active); border-color:var(--stud-active); color:#fff; }
+.stud-chip .remove { cursor:pointer; opacity:0.5; font-size:14px; line-height:1; }
+.stud-chip .remove:hover { opacity:1; }
+.stud-add-row { display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap; }
+.stud-add-row input { font-family:'JetBrains Mono',monospace; font-size:13px; padding:6px 10px; border:1px solid var(--input-border); border-radius:8px; background:var(--bg-input); color:var(--text); width:80px; outline:none; }
+.stud-add-row input:focus { border-color:var(--input-focus); }
+.btn { font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; padding:6px 14px; border:1px solid var(--accent); border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; transition:opacity 0.15s; white-space:nowrap; }
+.btn:hover { opacity:0.85; }
+.btn.secondary { background:transparent; color:var(--accent); }
+.btn.secondary:hover { background:var(--accent-bg); }
+.btn.small { padding:4px 10px; font-size:12px; }
+.stud-presets { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.preset-btn { font-family:'DM Sans',sans-serif; font-size:11px; font-weight:500; padding:4px 10px; border:1px solid var(--input-border); border-radius:6px; background:transparent; color:var(--text-mid); cursor:pointer; transition:all 0.15s; }
+.preset-btn:hover { border-color:var(--accent); color:var(--accent); }
+.help-text { font-size:12px; color:var(--text-mid); margin-top:8px; line-height:1.4; }
+.bolt-preview { display:flex; align-items:center; gap:16px; margin-top:12px; padding:12px 16px; background:var(--bg); border-radius:10px; border:1px solid var(--wall-border); }
+.bolt-preview-label { font-size:12px; color:var(--text-mid); line-height:1.5; }
+.section-label { font-size:11px; font-weight:600; color:var(--text-light); text-transform:uppercase; letter-spacing:0.8px; margin:14px 0 8px; padding-top:14px; border-top:1px solid var(--wall-border); }
+.section-label:first-child { border-top:none; padding-top:0; margin-top:0; }
+.viz-container { background:var(--bg-card); border-radius:16px; border:1px solid var(--wall-border); padding:20px 20px 12px; margin-bottom:16px; box-shadow:var(--shadow); }
+.viz-label { font-size:12px; font-weight:500; color:var(--text-light); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+.svg-wrap svg { width:100%; height:auto; display:block; }
+.slider-row { display:flex; align-items:center; gap:12px; margin-bottom:16px; background:var(--bg-card); border-radius:12px; border:1px solid var(--wall-border); padding:10px 16px; box-shadow:var(--shadow); }
+.slider-row label { font-size:13px; font-weight:500; color:var(--text-mid); white-space:nowrap; }
+.slider-row input[type="range"] { flex:1; accent-color:var(--accent); }
+.slider-row .val { font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:500; color:var(--text); min-width:44px; text-align:right; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:560px) { .info-grid { grid-template-columns:1fr; } }
+.info-card { background:var(--bg-card); border-radius:12px; border:1px solid var(--wall-border); padding:16px; box-shadow:var(--shadow); }
+.info-card h3 { font-size:11px; font-weight:600; color:var(--text-light); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px; }
+.drill-row { display:flex; align-items:center; gap:8px; margin-bottom:5px; }
+.drill-dot { width:8px; height:8px; border-radius:50%; background:var(--drill); flex-shrink:0; }
+.drill-text { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-mid); }
+.note-card { background:var(--accent-bg); border-radius:12px; border:1px solid var(--accent); padding:14px; }
+.note-card.warn { background:var(--warn-bg); border-color:var(--warn-border); }
+.note-card.danger { background:var(--danger-bg); border-color:var(--danger-text); }
+.note-card.success { background:var(--success-bg); border-color:var(--success); }
+.note-card p { font-size:13px; color:var(--text-mid); line-height:1.5; }
+.note-card.warn p { color:var(--warn-text); }
+.note-card.danger p { color:var(--danger-text); }
+.note-card.success p { color:var(--success); }
+.note-card p strong { font-weight:600; }
+.tab-row { display:flex; gap:0; margin-bottom:14px; background:var(--bg); border-radius:10px; border:1px solid var(--wall-border); overflow:hidden; }
+.tab-btn { flex:1; padding:8px 6px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; border:none; background:transparent; color:var(--text-mid); cursor:pointer; transition:all 0.2s; text-align:center; }
+.tab-btn.active { background:var(--accent); color:#fff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hero">
+    <h1>TV wall mount planner</h1>
+    <p>Enter your measurements below, then visualize exactly where to drill</p>
+  </div>
+
+  <div class="setup-panel">
+    <h2><span class="num">1</span> Your wall</h2>
+    <div class="input-grid">
+      <div class="field"><label>Wall width <span class="unit">(inches)</span></label><input type="number" id="wallW" value="100" min="20" max="400" step="0.5" onchange="onInputChange()"></div>
+      <div class="field"><label>Wall height <span class="unit">(inches)</span></label><input type="number" id="wallH" value="90.5" min="20" max="240" step="0.5" onchange="onInputChange()"></div>
+    </div>
+    <div style="margin-top:14px;">
+      <label style="font-size:12px;font-weight:500;color:var(--text-mid);">Stud positions <span class="unit">(inches from left edge)</span></label>
+      <div class="stud-chips" id="studChips"></div>
+      <div class="stud-add-row">
+        <input type="number" id="newStudInput" placeholder="e.g. 16" min="0" max="400" step="0.5" onkeydown="if(event.key==='Enter')addStud()">
+        <button class="btn small" onclick="addStud()">Add stud</button>
+        <button class="btn small secondary" onclick="clearStuds()">Clear all</button>
+      </div>
+      <div class="stud-presets">
+        <span style="font-size:11px;color:var(--text-light);padding:4px 0;">Presets:</span>
+        <button class="preset-btn" onclick="presetStuds('standard16')">Standard 16″</button>
+        <button class="preset-btn" onclick="presetStuds('standard24')">Standard 24″</button>
+        <button class="preset-btn" onclick="presetStuds('example')">Default example</button>
+      </div>
+      <p class="help-text">Click a stud chip to toggle it as an <strong>active drill stud</strong> (gold). Use × to remove.</p>
+    </div>
+  </div>
+
+  <div class="setup-panel">
+    <h2><span class="num">2</span> Your TV</h2>
+    <div class="input-grid">
+      <div class="field"><label>TV width <span class="unit">(inches, no stand)</span></label><input type="number" id="tvW" value="65.6" min="5" max="200" step="0.1" onchange="onInputChange()"></div>
+      <div class="field"><label>TV height <span class="unit">(inches, no stand)</span></label><input type="number" id="tvH" value="37.8" min="3" max="120" step="0.1" onchange="onInputChange()"></div>
+      <div class="field"><label>TV weight <span class="unit">(lbs, no stand)</span></label><input type="number" id="tvWeight" value="54.2" min="0.5" max="600" step="0.1" onchange="onInputChange()"></div>
+      <div class="field"><label>TV VESA horizontal <span class="unit">(mm)</span></label><input type="number" id="tvVesaH" value="300" min="50" max="1200" step="25" onchange="onInputChange()"></div>
+      <div class="field"><label>TV VESA vertical <span class="unit">(mm)</span></label><input type="number" id="tvVesaV" value="300" min="50" max="1200" step="25" onchange="onInputChange()"></div>
+      <div class="field"><label>TV position</label><select id="tvCenter" onchange="onInputChange()"><option value="yes">Centered on wall</option><option value="no">Custom offset</option></select></div>
+      <div class="field" id="tvOffsetField" style="display:none;"><label>TV left edge from left wall <span class="unit">(in)</span></label><input type="number" id="tvOffset" value="17.2" min="0" max="300" step="0.1" onchange="onInputChange()"></div>
+    </div>
+  </div>
+
+  <div class="setup-panel">
+    <h2><span class="num">3</span> Your mount</h2>
+    <div class="section-label" style="border:none;padding:0;margin:0 0 8px;">Mount type</div>
+    <div class="tab-row" id="mountTypeTabs">
+      <button class="tab-btn active" onclick="setMountType('fixed')">Fixed / flush</button>
+      <button class="tab-btn" onclick="setMountType('tilt')">Tilting</button>
+      <button class="tab-btn" onclick="setMountType('full')">Full-motion</button>
+      <button class="tab-btn" onclick="setMountType('single')">Single-stud</button>
+    </div>
+    <p class="help-text" id="mountTypeHelp" style="margin-top:0;margin-bottom:8px;">Fixed mount sits flush against the wall (1–2″ gap). No tilt or swivel.</p>
+
+    <div class="section-label">Plate dimensions</div>
+    <div class="input-grid">
+      <div class="field"><label>Plate width <span class="unit">(inches)</span></label><input type="number" id="plateW" value="34.3" min="3" max="80" step="0.1" onchange="onInputChange()"></div>
+      <div class="field"><label>Plate height <span class="unit">(inches)</span></label><input type="number" id="plateH" value="8.74" min="1" max="30" step="0.01" onchange="onInputChange()"></div>
+      <div class="field"><label>Max weight capacity <span class="unit">(lbs)</span></label><input type="number" id="mountMaxWeight" value="132" min="1" max="600" step="1" onchange="onInputChange()"></div>
+      <div class="field"><label>Max VESA horiz. <span class="unit">(mm)</span></label><input type="number" id="vesaMaxH" value="800" min="50" max="1200" step="25" onchange="onInputChange()"></div>
+      <div class="field"><label>Max VESA vert. <span class="unit">(mm)</span></label><input type="number" id="vesaMaxV" value="400" min="50" max="1200" step="25" onchange="onInputChange()"></div>
+    </div>
+
+    <div class="section-label">Bolt pattern</div>
+    <div class="input-grid">
+      <div class="field"><label>Bolt rows per stud</label>
+        <select id="boltRows" onchange="onBoltPatternChange()">
+          <option value="2" selected>2 rows (standard)</option>
+          <option value="3">3 rows (heavy-duty)</option>
+          <option value="4">4 rows</option>
+          <option value="1">1 row (single bolt per stud)</option>
+          <option value="custom">Custom offsets</option>
+        </select>
+      </div>
+      <div class="field" id="boltSpanField"><label>Top-to-bottom bolt span <span class="unit">(inches)</span></label><input type="number" id="boltSpan" value="6.7" min="0" max="24" step="0.1" onchange="onInputChange()"></div>
+    </div>
+    <div id="customBoltField" style="display:none;margin-top:10px;">
+      <label style="font-size:12px;font-weight:500;color:var(--text-mid);">Custom bolt offsets from center <span class="unit">(comma-separated inches, e.g. -4, -1.5, 1.5, 4)</span></label>
+      <input type="text" id="customBoltOffsets" value="-3.35, 0, 3.35" style="font-family:'JetBrains Mono',monospace;font-size:13px;padding:8px 12px;border:1px solid var(--input-border);border-radius:8px;background:var(--bg-input);color:var(--text);width:100%;margin-top:4px;outline:none;" onchange="onInputChange()">
+      <p class="help-text">Negative = below center, positive = above center. Center of the bolt pattern aligns with the TV center height.</p>
+    </div>
+    <div class="bolt-preview" id="boltPreview"></div>
+  </div>
+
+  <div id="vizSection">
+    <div class="slider-row">
+      <label>TV center height</label>
+      <input type="range" id="heightSlider" min="20" max="80" value="54" step="0.5" oninput="updateHeight(this.value)">
+      <span class="val" id="heightVal">54″</span>
+    </div>
+    <div class="viz-container">
+      <div class="viz-label">Front elevation — to scale</div>
+      <div class="svg-wrap" id="svgWrap"></div>
+    </div>
+    <div class="info-grid" id="infoGrid"></div>
+  </div>
+</div>
+
+<script>
+let centerH = 54, studs = [0,11,27,43,59,75,91], activeStuds = new Set([43,59]), mountType = 'fixed';
+function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function setMountType(t) {
+  mountType = t;
+  document.querySelectorAll('#mountTypeTabs .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`#mountTypeTabs .tab-btn[onclick*="${t}"]`).classList.add('active');
+  const helps = { fixed:'Fixed mount sits flush against the wall (1–2″ gap). No tilt or swivel.', tilt:'Tilting mount allows angling the TV downward to reduce glare. Typical 2–4″ gap.', full:'Full-motion / articulating arm extends out, swivels, and tilts. Can be single or dual-stud.', single:'Single-stud mount uses one stud with multiple vertical bolts. Great for tight spaces or full-motion arms.' };
+  document.getElementById('mountTypeHelp').textContent = helps[t] || '';
+  if (t === 'single' && activeStuds.size > 1) { const f = Array.from(activeStuds).sort((a,b)=>a-b)[0]; activeStuds.clear(); activeStuds.add(f); renderStudChips(); }
+  render();
+}
+
+function onInputChange() {
+  document.getElementById('tvOffsetField').style.display = document.getElementById('tvCenter').value === 'no' ? 'flex' : 'none';
+  render();
+}
+
+function onBoltPatternChange() {
+  const sel = document.getElementById('boltRows').value;
+  document.getElementById('customBoltField').style.display = sel === 'custom' ? 'block' : 'none';
+  document.getElementById('boltSpanField').style.display = (sel === '1' || sel === 'custom') ? 'none' : 'flex';
+  render();
+}
+
+function updateHeight(v) { centerH = parseFloat(v); document.getElementById('heightVal').textContent = v + '″'; render(); }
+
+function getBoltOffsets() {
+  const sel = document.getElementById('boltRows').value;
+  if (sel === 'custom') return document.getElementById('customBoltOffsets').value.split(',').map(s=>parseFloat(s.trim())).filter(n=>!isNaN(n)).sort((a,b)=>a-b);
+  if (sel === '1') return [0];
+  const rows = parseInt(sel), span = val('boltSpan'), offsets = [];
+  for (let i = 0; i < rows; i++) offsets.push(-span/2 + (span/(rows-1))*i);
+  return offsets;
+}
+
+function renderStudChips() {
+  studs.sort((a,b)=>a-b);
+  document.getElementById('studChips').innerHTML = studs.map(s => `<span class="stud-chip ${activeStuds.has(s)?'active':''}" onclick="toggleActiveStud(${s})">${s}″ <span class="remove" onclick="event.stopPropagation();removeStud(${s})">×</span></span>`).join('');
+}
+function addStud() { const input = document.getElementById('newStudInput'), v = parseFloat(input.value); if (isNaN(v)||v<0) return; if (!studs.includes(v)) studs.push(v); input.value=''; renderStudChips(); render(); }
+function removeStud(v) { studs=studs.filter(s=>s!==v); activeStuds.delete(v); renderStudChips(); render(); }
+function clearStuds() { studs=[]; activeStuds.clear(); renderStudChips(); render(); }
+function toggleActiveStud(v) {
+  if (mountType==='single') { activeStuds.clear(); activeStuds.add(v); }
+  else { if (activeStuds.has(v)) activeStuds.delete(v); else activeStuds.add(v); }
+  renderStudChips(); render();
+}
+function presetStuds(type) {
+  activeStuds.clear();
+  const wallW = val('wallW');
+  if (type==='standard16') { studs=[]; for (let s=0;s<=wallW;s+=16) studs.push(Math.round(s*10)/10); }
+  else if (type==='standard24') { studs=[]; for (let s=0;s<=wallW;s+=24) studs.push(Math.round(s*10)/10); }
+  else if (type==='example') {
+    studs=[0,11,27,43,59,75,91]; activeStuds.add(43); activeStuds.add(59);
+    document.getElementById('wallW').value=100; document.getElementById('wallH').value=90.5;
+    document.getElementById('tvW').value=65.6; document.getElementById('tvH').value=37.8;
+    document.getElementById('tvWeight').value=54.2; document.getElementById('tvVesaH').value=300; document.getElementById('tvVesaV').value=300;
+    document.getElementById('plateW').value=34.3; document.getElementById('plateH').value=8.74;
+    document.getElementById('boltSpan').value=6.7; document.getElementById('mountMaxWeight').value=132;
+    document.getElementById('vesaMaxH').value=800; document.getElementById('vesaMaxV').value=400; document.getElementById('boltRows').value='2';
+    onBoltPatternChange(); centerH=54;
+    document.getElementById('heightSlider').value=54; document.getElementById('heightVal').textContent='54″';
+  }
+  renderStudChips(); render();
+}
+
+function renderBoltPreview() {
+  const offsets = getBoltOffsets(), activeArr = Array.from(activeStuds).sort((a,b)=>a-b);
+  const numStuds = Math.max(1, activeArr.length || 1);
+  const pw=110, ph=64, cx=pw/2, cy=ph/2;
+  const maxOff = Math.max(...offsets.map(Math.abs), 1);
+  const vScale = Math.min(1, (ph-16)/(maxOff*2));
+  const studGap = numStuds>1 ? Math.min(30, (pw-30)/(numStuds-1)) : 0;
+  const startX = cx - studGap*(numStuds-1)/2;
+  let svg = `<svg width="${pw}" height="${ph}" viewBox="0 0 ${pw} ${ph}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect x="4" y="4" width="${pw-8}" height="${ph-8}" rx="4" fill="none" stroke="var(--wall-border)" stroke-width="1" stroke-dasharray="4 2"/>`;
+  for (let si=0; si<numStuds; si++) {
+    const sx = startX + si*studGap;
+    svg += `<line x1="${sx}" y1="6" x2="${sx}" y2="${ph-6}" stroke="var(--stud-active)" stroke-width="0.8" stroke-dasharray="3 2" opacity="0.5"/>`;
+    offsets.forEach(off => { svg += `<circle cx="${sx}" cy="${cy - off*vScale}" r="4" fill="var(--drill)" stroke="#fff" stroke-width="1"/>`; });
+  }
+  svg += `</svg>`;
+  const totalBolts = numStuds * offsets.length;
+  const spanIn = offsets.length>1 ? (Math.max(...offsets)-Math.min(...offsets)).toFixed(1) : '0';
+  let label = `<strong>${totalBolts} bolt${totalBolts!==1?'s':''} total</strong> — ${offsets.length} per stud × ${numStuds} stud${numStuds>1?'s':''}<br>Vertical span: ${spanIn}″`;
+  if (offsets.length>2) { const gap = ((Math.max(...offsets)-Math.min(...offsets))/(offsets.length-1)); label += `<br>Row spacing: ${gap.toFixed(2)}″ between each`; }
+  document.getElementById('boltPreview').innerHTML = `<div>${svg}</div><div class="bolt-preview-label">${label}</div>`;
+}
+
+function render() {
+  renderBoltPreview();
+  const WALL_W=val('wallW'), WALL_H=val('wallH'), TV_W=val('tvW'), TV_H=val('tvH'), TV_WEIGHT=val('tvWeight');
+  const PLATE_W=val('plateW'), PLATE_H=val('plateH'), MOUNT_MAX=val('mountMaxWeight'), VESA_MAX_H=val('vesaMaxH'), VESA_MAX_V=val('vesaMaxV'), TV_VESA_H=val('tvVesaH'), TV_VESA_V=val('tvVesaV');
+  const isCentered = document.getElementById('tvCenter').value==='yes';
+  const tvLeft = isCentered ? (WALL_W-TV_W)/2 : val('tvOffset');
+  const tvRight = tvLeft+TV_W, tvCenterH = (tvLeft+tvRight)/2;
+  const tvTop = centerH+TV_H/2, tvBottom = centerH-TV_H/2;
+  const boltOffsets = getBoltOffsets();
+  const S = Math.min(6, 550/Math.max(WALL_W,WALL_H));
+  const OX=55, OY=20, SVG_W=WALL_W*S+OX+30, SVG_H=WALL_H*S+OY+40;
+  function wx(i){return OX+i*S;} function wy(i){return OY+(WALL_H-i)*S;}
+  const activeArr = Array.from(activeStuds).sort((a,b)=>a-b);
+  let plateCenter = tvCenterH;
+  if (activeArr.length>=2) plateCenter=(activeArr[0]+activeArr[activeArr.length-1])/2;
+  else if (activeArr.length===1) plateCenter=activeArr[0];
+  const plateLeft=plateCenter-PLATE_W/2;
+  const boltSpanH = activeArr.length>=2 ? activeArr[activeArr.length-1]-activeArr[0] : 0;
+  const plateOffset = Math.abs(tvCenterH-plateCenter);
+
+  let svg = `<svg viewBox="0 0 ${Math.round(SVG_W)} ${Math.round(SVG_H)}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect x="${wx(0)}" y="${wy(WALL_H)}" width="${WALL_W*S}" height="${WALL_H*S}" rx="3" fill="var(--wall)" stroke="var(--wall-border)" stroke-width="1"/>`;
+  svg += `<rect x="${wx(-1)}" y="${wy(0)}" width="${(WALL_W+2)*S}" height="14" rx="2" fill="var(--floor)"/>`;
+  svg += `<rect x="${wx(-1)}" y="${wy(0)}" width="${(WALL_W+2)*S}" height="5" rx="2" fill="var(--floor-dark)"/>`;
+  const fs = Math.max(7, Math.min(9, S*1.5));
+  studs.forEach(s => {
+    if (s>WALL_W) return;
+    const isA=activeStuds.has(s);
+    svg += `<line x1="${wx(s)}" y1="${wy(WALL_H)}" x2="${wx(s)}" y2="${wy(0)}" stroke="${isA?'var(--stud-active)':'var(--stud)'}" stroke-width="${isA?1.5:0.5}" stroke-dasharray="${isA?'8 4':'4 3'}"/>`;
+    svg += `<text x="${wx(s)}" y="${wy(-2.5)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="${fs}" fill="var(--text-light)">${s}″</text>`;
+  });
+  if (tvBottom>=-5 && tvLeft>=-10) {
+    const bp=Math.max(1,S*0.2); svg += `<rect x="${wx(tvLeft)-bp}" y="${wy(tvTop)-bp}" width="${TV_W*S+bp*2}" height="${TV_H*S+bp*2}" rx="${Math.max(3,S*0.6)}" fill="var(--tv-bezel)"/>`;
+    const si=Math.max(2,S*0.4); svg += `<rect x="${wx(tvLeft)+si}" y="${wy(tvTop)+si}" width="${TV_W*S-si*2}" height="${TV_H*S-si*2}" rx="2" fill="var(--tv-screen)"/>`;
+    svg += `<rect x="${wx(tvLeft)+si+8}" y="${wy(tvTop)+si+4}" width="${Math.max(0,TV_W*S-si*2-60)}" height="${Math.max(0,TV_H*S-si*2-30)}" rx="2" fill="var(--tv-reflect)"/>`;
+    const ls=Math.max(8,Math.min(14,TV_W*S*0.025)); svg += `<text x="${wx(tvCenterH)}" y="${wy(centerH)+4}" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="${ls}" font-weight="600" fill="#444" opacity="0.12">${TV_W}″ × ${TV_H}″</text>`;
+  }
+  if (activeArr.length>0) svg += `<rect x="${wx(plateLeft)}" y="${wy(centerH+PLATE_H/2)}" width="${PLATE_W*S}" height="${PLATE_H*S}" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 3" opacity="0.7"/>`;
+  const drillPoints = [];
+  activeArr.forEach(s => { boltOffsets.forEach(off => { const v=centerH+off; drillPoints.push({h:s,v}); svg += `<circle cx="${wx(s)}" cy="${wy(v)}" r="${Math.max(3,S*0.7)}" fill="var(--drill)" stroke="#fff" stroke-width="1.5"/>`; }); });
+  const dfs=Math.max(7,Math.min(10,S*1.5)), dimY1=wy(tvBottom)+18;
+  svg += `<line x1="${wx(tvLeft)}" y1="${dimY1}" x2="${wx(tvRight)}" y2="${dimY1}" stroke="var(--text-light)" stroke-width="0.5"/>`;
+  svg += `<line x1="${wx(tvLeft)}" y1="${dimY1-3}" x2="${wx(tvLeft)}" y2="${dimY1+3}" stroke="var(--text-light)" stroke-width="0.5"/>`;
+  svg += `<line x1="${wx(tvRight)}" y1="${dimY1-3}" x2="${wx(tvRight)}" y2="${dimY1+3}" stroke="var(--text-light)" stroke-width="0.5"/>`;
+  svg += `<text x="${wx(tvCenterH)}" y="${dimY1+12}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="${dfs}" fill="var(--text-light)">${TV_W}″</text>`;
+  if (tvLeft>3) svg += `<text x="${wx(tvLeft/2)}" y="${wy(centerH)+3}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="${Math.max(7,dfs-1)}" fill="var(--text-light)">${tvLeft.toFixed(1)}″</text>`;
+  if (WALL_W-tvRight>3) svg += `<text x="${wx((tvRight+WALL_W)/2)}" y="${wy(centerH)+3}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="${Math.max(7,dfs-1)}" fill="var(--text-light)">${(WALL_W-tvRight).toFixed(1)}″</text>`;
+  const hLabels=[{v:tvTop,label:tvTop.toFixed(1)+'″'},{v:centerH,label:centerH+'″'},{v:tvBottom,label:tvBottom.toFixed(1)+'″'}];
+  if (activeArr.length>0) { [...new Set(boltOffsets.map(o=>centerH+o))].sort((a,b)=>b-a).forEach(v=>hLabels.push({v,label:v.toFixed(1)+'″'})); }
+  hLabels.forEach(l => { const y=wy(l.v); svg+=`<line x1="${OX-16}" y1="${y}" x2="${OX-3}" y2="${y}" stroke="var(--text-light)" stroke-width="0.5"/><text x="${OX-19}" y="${y+3}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="${Math.max(6,dfs-2)}" fill="var(--text-light)">${l.label}</text>`; });
+  svg += `<text x="${wx(WALL_W/2)}" y="${wy(WALL_H)-5}" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="${Math.max(9,dfs)}" font-weight="500" fill="var(--text-mid)">${WALL_W}″ wall</text>`;
+  svg += `</svg>`;
+  document.getElementById('svgWrap').innerHTML = svg;
+
+  let info='';
+  const vesaHOk=TV_VESA_H<=VESA_MAX_H, vesaVOk=TV_VESA_V<=VESA_MAX_V, vesaOk=vesaHOk&&vesaVOk, weightOk=TV_WEIGHT<=MOUNT_MAX;
+  if (!vesaOk||!weightOk) info += `<div class="note-card danger" style="grid-column:1/-1;"><p><strong>Compatibility issue:</strong><br>${!vesaHOk?`TV VESA horizontal ${TV_VESA_H}mm exceeds mount max ${VESA_MAX_H}mm<br>`:''}${!vesaVOk?`TV VESA vertical ${TV_VESA_V}mm exceeds mount max ${VESA_MAX_V}mm<br>`:''}${!weightOk?`TV weight ${TV_WEIGHT} lbs exceeds mount capacity ${MOUNT_MAX} lbs`:''}</p></div>`;
+
+  if (drillPoints.length>0) {
+    info += `<div class="info-card"><h3>Drill points (×${drillPoints.length})</h3>`;
+    drillPoints.forEach(p => { info += `<div class="drill-row"><span class="drill-dot"></span><span class="drill-text">${p.h}″ H × ${p.v.toFixed(2)}″ V</span></div>`; });
+    info += `</div>`;
+    const cardClass = plateOffset<=2?'success':plateOffset>5?'warn':'';
+    const offsetMsg = plateOffset<=2?`Only <strong>${plateOffset.toFixed(1)}″ offset</strong> — ideal`:plateOffset<=5?`<strong>${plateOffset.toFixed(1)}″ offset</strong> — manageable`:`<strong>${plateOffset.toFixed(1)}″ offset</strong> — verify brackets reach`;
+    info += `<div class="note-card ${cardClass}"><p><strong>Plate center:</strong> ${plateCenter.toFixed(1)}″<br><strong>TV center:</strong> ${tvCenterH.toFixed(1)}″<br><br>${offsetMsg}${boltSpanH>0?`<br><br><strong>Horiz. bolt span:</strong> ${boltSpanH.toFixed(1)}″ across ${activeArr.length} studs`:''}${boltSpanH>PLATE_W?`<br><span style="color:var(--danger-text);font-weight:600;">Bolt span exceeds plate width!</span>`:''}${mountType==='single'?'<br><br>Single-stud mount — all bolts in one stud':''}</p></div>`;
+  } else {
+    info += `<div class="note-card" style="grid-column:1/-1;"><p>Click on stud chips above to select which studs to drill into.</p></div>`;
+  }
+
+  const boltSpanV = boltOffsets.length>1?(Math.max(...boltOffsets)-Math.min(...boltOffsets)):0;
+  info += `<div class="info-card" style="grid-column:1/-1;"><h3>Key measurements</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;">
+    <div><span style="font-size:11px;color:var(--text-light);">TV top</span><br><span class="drill-text">${tvTop.toFixed(1)}″</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">TV center</span><br><span class="drill-text">${centerH}″</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">TV bottom</span><br><span class="drill-text">${tvBottom.toFixed(1)}″</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">Side margin</span><br><span class="drill-text">${tvLeft.toFixed(1)}″</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">Plate</span><br><span class="drill-text">${PLATE_W}″×${val('plateH')}″</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">Bolt pattern</span><br><span class="drill-text">${boltOffsets.length}×${activeArr.length} studs</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">V. bolt span</span><br><span class="drill-text">${boltSpanV.toFixed(1)}″</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">Weight</span><br><span class="drill-text">${TV_WEIGHT}/${MOUNT_MAX} lbs ${weightOk?'✓':'✗'}</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">VESA</span><br><span class="drill-text">${TV_VESA_H}×${TV_VESA_V} ${vesaOk?'✓':'✗'}</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">Mount</span><br><span class="drill-text">${mountType}</span></div>
+  </div></div>`;
+  info += `<div style="grid-column:1/-1;text-align:center;padding:8px 0;"><span style="font-size:11px;color:var(--text-light);">H = horizontal (from left wall) · V = vertical (from floor)</span></div>`;
+  document.getElementById('infoGrid').innerHTML = info;
+  const slider=document.getElementById('heightSlider');
+  slider.min=Math.max(5,Math.round(TV_H/2+2)); slider.max=Math.min(Math.round(WALL_H-TV_H/2-2),120);
+}
+renderStudChips(); render();
+</script>
+</body>
+</html>
