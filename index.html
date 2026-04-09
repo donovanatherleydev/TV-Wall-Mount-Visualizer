@@ -141,6 +141,8 @@ body { background:var(--bg); font-family:'DM Sans',sans-serif; color:var(--text)
       <div class="field"><label>TV weight <span class="unit">(lbs, no stand)</span></label><input type="number" id="tvWeight" value="54.2" min="0.5" max="600" step="0.1" onchange="onInputChange()"></div>
       <div class="field"><label>TV VESA horizontal <span class="unit">(mm)</span></label><input type="number" id="tvVesaH" value="300" min="50" max="1200" step="25" onchange="onInputChange()"></div>
       <div class="field"><label>TV VESA vertical <span class="unit">(mm)</span></label><input type="number" id="tvVesaV" value="300" min="50" max="1200" step="25" onchange="onInputChange()"></div>
+      <div class="field"><label>Top VESA holes from top <span class="unit">(inches down)</span></label><input type="number" id="vesaFromTop" value="17" min="0" max="120" step="0.1" onchange="onInputChange()"></div>
+      <div class="field"><label>Bottom VESA holes from top <span class="unit">(inches down)</span></label><input type="number" id="vesaFromTopBottom" value="29" min="0" max="120" step="0.1" onchange="onInputChange()"></div>
       <div class="field"><label>TV position</label><select id="tvCenter" onchange="onInputChange()"><option value="yes">Centered on wall</option><option value="no">Custom offset</option></select></div>
       <div class="field" id="tvOffsetField" style="display:none;"><label>TV left edge from left wall <span class="unit">(in)</span></label><input type="number" id="tvOffset" value="17.2" min="0" max="300" step="0.1" onchange="onInputChange()"></div>
     </div>
@@ -260,6 +262,7 @@ function presetStuds(type) {
     document.getElementById('wallW').value=100; document.getElementById('wallH').value=90.5;
     document.getElementById('tvW').value=65.6; document.getElementById('tvH').value=37.8;
     document.getElementById('tvWeight').value=54.2; document.getElementById('tvVesaH').value=300; document.getElementById('tvVesaV').value=300;
+    document.getElementById('vesaFromTop').value=17; document.getElementById('vesaFromTopBottom').value=29;
     document.getElementById('plateW').value=34.3; document.getElementById('plateH').value=8.74;
     document.getElementById('boltSpan').value=6.7; document.getElementById('mountMaxWeight').value=132;
     document.getElementById('vesaMaxH').value=800; document.getElementById('vesaMaxV').value=400; document.getElementById('boltRows').value='2';
@@ -296,10 +299,16 @@ function render() {
   renderBoltPreview();
   const WALL_W=val('wallW'), WALL_H=val('wallH'), TV_W=val('tvW'), TV_H=val('tvH'), TV_WEIGHT=val('tvWeight');
   const PLATE_W=val('plateW'), PLATE_H=val('plateH'), MOUNT_MAX=val('mountMaxWeight'), VESA_MAX_H=val('vesaMaxH'), VESA_MAX_V=val('vesaMaxV'), TV_VESA_H=val('tvVesaH'), TV_VESA_V=val('tvVesaV');
+  const vesaTop=val('vesaFromTop'), vesaBot=val('vesaFromTopBottom');
   const isCentered = document.getElementById('tvCenter').value==='yes';
   const tvLeft = isCentered ? (WALL_W-TV_W)/2 : val('tvOffset');
   const tvRight = tvLeft+TV_W, tvCenterH = (tvLeft+tvRight)/2;
   const tvTop = centerH+TV_H/2, tvBottom = centerH-TV_H/2;
+  // VESA center offset from TV center (positive = above center, negative = below)
+  const vesaCenterFromTop = (vesaTop+vesaBot)/2;
+  const tvCenterFromTop = TV_H/2;
+  const vesaOffsetV = tvCenterFromTop - vesaCenterFromTop; // negative means VESA is below TV center
+  const mountCenterV = centerH + vesaOffsetV; // where the plate center actually sits vertically
   const boltOffsets = getBoltOffsets();
   const S = Math.min(6, 550/Math.max(WALL_W,WALL_H));
   const OX=55, OY=20, SVG_W=WALL_W*S+OX+30, SVG_H=WALL_H*S+OY+40;
@@ -329,9 +338,9 @@ function render() {
     svg += `<rect x="${wx(tvLeft)+si+8}" y="${wy(tvTop)+si+4}" width="${Math.max(0,TV_W*S-si*2-60)}" height="${Math.max(0,TV_H*S-si*2-30)}" rx="2" fill="var(--tv-reflect)"/>`;
     const ls=Math.max(8,Math.min(14,TV_W*S*0.025)); svg += `<text x="${wx(tvCenterH)}" y="${wy(centerH)+4}" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="${ls}" font-weight="600" fill="#444" opacity="0.12">${TV_W}″ × ${TV_H}″</text>`;
   }
-  if (activeArr.length>0) svg += `<rect x="${wx(plateLeft)}" y="${wy(centerH+PLATE_H/2)}" width="${PLATE_W*S}" height="${PLATE_H*S}" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 3" opacity="0.7"/>`;
+  if (activeArr.length>0) svg += `<rect x="${wx(plateLeft)}" y="${wy(mountCenterV+PLATE_H/2)}" width="${PLATE_W*S}" height="${PLATE_H*S}" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 3" opacity="0.7"/>`;
   const drillPoints = [];
-  activeArr.forEach(s => { boltOffsets.forEach(off => { const v=centerH+off; drillPoints.push({h:s,v}); svg += `<circle cx="${wx(s)}" cy="${wy(v)}" r="${Math.max(3,S*0.7)}" fill="var(--drill)" stroke="#fff" stroke-width="1.5"/>`; }); });
+  activeArr.forEach(s => { boltOffsets.forEach(off => { const v=mountCenterV+off; drillPoints.push({h:s,v}); svg += `<circle cx="${wx(s)}" cy="${wy(v)}" r="${Math.max(3,S*0.7)}" fill="var(--drill)" stroke="#fff" stroke-width="1.5"/>`; }); });
   const dfs=Math.max(7,Math.min(10,S*1.5)), dimY1=wy(tvBottom)+18;
   svg += `<line x1="${wx(tvLeft)}" y1="${dimY1}" x2="${wx(tvRight)}" y2="${dimY1}" stroke="var(--text-light)" stroke-width="0.5"/>`;
   svg += `<line x1="${wx(tvLeft)}" y1="${dimY1-3}" x2="${wx(tvLeft)}" y2="${dimY1+3}" stroke="var(--text-light)" stroke-width="0.5"/>`;
@@ -340,7 +349,7 @@ function render() {
   if (tvLeft>3) svg += `<text x="${wx(tvLeft/2)}" y="${wy(centerH)+3}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="${Math.max(7,dfs-1)}" fill="var(--text-light)">${tvLeft.toFixed(1)}″</text>`;
   if (WALL_W-tvRight>3) svg += `<text x="${wx((tvRight+WALL_W)/2)}" y="${wy(centerH)+3}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="${Math.max(7,dfs-1)}" fill="var(--text-light)">${(WALL_W-tvRight).toFixed(1)}″</text>`;
   const hLabels=[{v:tvTop,label:tvTop.toFixed(1)+'″'},{v:centerH,label:centerH+'″'},{v:tvBottom,label:tvBottom.toFixed(1)+'″'}];
-  if (activeArr.length>0) { [...new Set(boltOffsets.map(o=>centerH+o))].sort((a,b)=>b-a).forEach(v=>hLabels.push({v,label:v.toFixed(1)+'″'})); }
+  if (activeArr.length>0) { [...new Set(boltOffsets.map(o=>mountCenterV+o))].sort((a,b)=>b-a).forEach(v=>hLabels.push({v,label:v.toFixed(1)+'″'})); }
   hLabels.forEach(l => { const y=wy(l.v); svg+=`<line x1="${OX-16}" y1="${y}" x2="${OX-3}" y2="${y}" stroke="var(--text-light)" stroke-width="0.5"/><text x="${OX-19}" y="${y+3}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="${Math.max(6,dfs-2)}" fill="var(--text-light)">${l.label}</text>`; });
   svg += `<text x="${wx(WALL_W/2)}" y="${wy(WALL_H)-5}" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="${Math.max(9,dfs)}" font-weight="500" fill="var(--text-mid)">${WALL_W}″ wall</text>`;
   svg += `</svg>`;
@@ -356,7 +365,7 @@ function render() {
     info += `</div>`;
     const cardClass = plateOffset<=2?'success':plateOffset>5?'warn':'';
     const offsetMsg = plateOffset<=2?`Only <strong>${plateOffset.toFixed(1)}″ offset</strong> — ideal`:plateOffset<=5?`<strong>${plateOffset.toFixed(1)}″ offset</strong> — manageable`:`<strong>${plateOffset.toFixed(1)}″ offset</strong> — verify brackets reach`;
-    info += `<div class="note-card ${cardClass}"><p><strong>Plate center:</strong> ${plateCenter.toFixed(1)}″<br><strong>TV center:</strong> ${tvCenterH.toFixed(1)}″<br><br>${offsetMsg}${boltSpanH>0?`<br><br><strong>Horiz. bolt span:</strong> ${boltSpanH.toFixed(1)}″ across ${activeArr.length} studs`:''}${boltSpanH>PLATE_W?`<br><span style="color:var(--danger-text);font-weight:600;">Bolt span exceeds plate width!</span>`:''}${mountType==='single'?'<br><br>Single-stud mount — all bolts in one stud':''}</p></div>`;
+    info += `<div class="note-card ${cardClass}"><p><strong>Plate center (horiz.):</strong> ${plateCenter.toFixed(1)}″<br><strong>TV center (horiz.):</strong> ${tvCenterH.toFixed(1)}″<br><br>${offsetMsg}${Math.abs(vesaOffsetV)>0.5?`<br><br><strong>VESA vertical offset:</strong> mounting holes sit ${Math.abs(vesaOffsetV).toFixed(1)}″ ${vesaOffsetV<0?'below':'above'} TV center, so plate center is at ${mountCenterV.toFixed(1)}″ from floor (not ${centerH}″)`:'' }${boltSpanH>0?`<br><br><strong>Horiz. bolt span:</strong> ${boltSpanH.toFixed(1)}″ across ${activeArr.length} studs`:''}${boltSpanH>PLATE_W?`<br><span style="color:var(--danger-text);font-weight:600;">Bolt span exceeds plate width!</span>`:''}${mountType==='single'?'<br><br>Single-stud mount — all bolts in one stud':''}</p></div>`;
   } else {
     info += `<div class="note-card" style="grid-column:1/-1;"><p>Click on stud chips above to select which studs to drill into.</p></div>`;
   }
@@ -366,6 +375,8 @@ function render() {
     <div><span style="font-size:11px;color:var(--text-light);">TV top</span><br><span class="drill-text">${tvTop.toFixed(1)}″</span></div>
     <div><span style="font-size:11px;color:var(--text-light);">TV center</span><br><span class="drill-text">${centerH}″</span></div>
     <div><span style="font-size:11px;color:var(--text-light);">TV bottom</span><br><span class="drill-text">${tvBottom.toFixed(1)}″</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">Mount center</span><br><span class="drill-text">${mountCenterV.toFixed(1)}″</span></div>
+    <div><span style="font-size:11px;color:var(--text-light);">VESA offset</span><br><span class="drill-text">${vesaOffsetV.toFixed(1)}″ ${vesaOffsetV<0?'below':'above'}</span></div>
     <div><span style="font-size:11px;color:var(--text-light);">Side margin</span><br><span class="drill-text">${tvLeft.toFixed(1)}″</span></div>
     <div><span style="font-size:11px;color:var(--text-light);">Plate</span><br><span class="drill-text">${PLATE_W}″×${val('plateH')}″</span></div>
     <div><span style="font-size:11px;color:var(--text-light);">Bolt pattern</span><br><span class="drill-text">${boltOffsets.length}×${activeArr.length} studs</span></div>
